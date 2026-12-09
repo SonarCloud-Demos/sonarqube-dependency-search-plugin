@@ -88,3 +88,27 @@ export async function fetchAllScaReleases(
   }
   return all;
 }
+
+/**
+ * Cheap existence probe: asks for a single row and reads only `page.total`. Used by the
+ * onboarding-coverage pie, which only needs to know whether a project/branch/PR has any
+ * inventoried dependency, not what they are.
+ */
+export async function fetchScaReleasesTotal(query: ScaReleasesQuery): Promise<number> {
+  const params = new URLSearchParams({ projectKey: query.projectKey, pageIndex: '1', pageSize: '1' });
+  if (query.branchKey) params.set('branchKey', query.branchKey);
+  if (query.pullRequestKey) params.set('pullRequestKey', query.pullRequestKey);
+
+  const res = await scaReleasesRateLimiter.schedule(() =>
+    fetch(`/api/v2/sca/releases?${params}`, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+  );
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`api/v2/sca/releases failed: HTTP ${res.status}${text ? ' — ' + text : ''}`);
+  }
+  const raw = (await res.json()) as ReleasesPageResponse;
+  return raw.page?.total ?? raw.releases?.length ?? 0;
+}

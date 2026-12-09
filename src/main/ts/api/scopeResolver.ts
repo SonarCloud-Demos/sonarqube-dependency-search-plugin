@@ -41,7 +41,7 @@ async function resolveApplication(key: string, branch?: string): Promise<SearchS
     }));
 }
 
-interface ProjectStub {
+export interface ProjectStub {
   projectKey: string;
   projectName: string;
 }
@@ -50,7 +50,7 @@ interface ProjectStub {
 // missing sub-portfolio members and rule-based selections.
 // api/measures/component_tree with strategy=leaves&qualifiers=TRK returns all
 // leaf projects across the full portfolio hierarchy, requires only Browse permission.
-async function resolvePortfolioLeafStubs(key: string): Promise<ProjectStub[]> {
+export async function resolvePortfolioLeafStubs(key: string): Promise<ProjectStub[]> {
   const stubs: ProjectStub[] = [];
   let page = 1;
   while (true) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ColumnFilters, SortDir, SortField, TaggedRelease, packageManagerOf, packageNameOf, releaseDetailUrl } from '../types/dependency';
+import { V } from './shared/echoes';
 import { Badge, TableLink, thBase, sortBtn, sortArrow, colInput } from './shared/tableUtils';
 
 const FILTER_DEBOUNCE_MS = 120;
@@ -111,7 +112,7 @@ interface ColumnDef {
 function renderCell(item: TaggedRelease, field: SortField): React.ReactNode {
   switch (field) {
     case 'projectName':
-      return <span style={{ fontSize: '12px', color: '#336' }}>{item.projectName}</span>;
+      return <span style={{ fontSize: '12px', color: V.text }}>{item.projectName}</span>;
     case 'scopeLabels':
       return <span title={item.scopeLabels.join(', ')}>{item.scopeLabels.join(', ')}</span>;
     case 'packageName': {
@@ -124,7 +125,7 @@ function renderCell(item: TaggedRelease, field: SortField): React.ReactNode {
     }
     case 'directSummary':
       return (
-        <span style={{ fontSize: '11px', fontWeight: 600, color: isDirect(item) ? '#8b5cf6' : '#6b7280' }}>
+        <span style={{ fontSize: '11px', fontWeight: 600, color: isDirect(item) ? 'var(--echoes-color-charts-categorical-4, #8a4fe9)' : V.subtle }}>
           {isDirect(item) ? 'direct' : 'transitive'}
         </span>
       );
@@ -137,7 +138,7 @@ function renderCell(item: TaggedRelease, field: SortField): React.ReactNode {
     case 'licenseExpression':
       return <span style={{ fontFamily: 'monospace' }}>{item.licenseExpression ?? '-'}</span>;
     case 'scopeSummary':
-      return <span style={{ color: '#666' }}>{item.scopeSummary ?? '-'}</span>;
+      return <span style={{ color: V.subtle }}>{item.scopeSummary ?? '-'}</span>;
     default:
       return null;
   }
@@ -200,19 +201,19 @@ function FacetDropdown({ label, values, selected, onChange }: Readonly<FacetDrop
 
   return (
     <details ref={detailsRef} style={{ marginTop: '4px' }}>
-      <summary ref={summaryRef} style={{ fontSize: '11px', color: '#333', cursor: 'pointer', listStyle: 'none' }}>
+      <summary ref={summaryRef} style={{ fontSize: '12px', color: V.text, cursor: 'pointer', listStyle: 'none' }}>
         {selected.size > 0 ? `${selected.size} selected` : 'any'} ▾
       </summary>
       {isOpen && pos && createPortal(
         <div style={{
           position: 'fixed', zIndex: 1000, top: `${pos.top}px`, left: `${pos.left}px`,
           minWidth: '160px', maxHeight: '220px', overflowY: 'auto',
-          background: '#fff', border: '1px solid #ccc', borderRadius: '4px', boxShadow: '0 2px 8px rgba(0,0,0,0.12)', padding: '4px 0',
+          background: V.surface, color: V.text, border: `1px solid ${V.borderBold}`, borderRadius: V.radiusSmall, boxShadow: '0 2px 8px rgba(0,0,0,0.12)', padding: '4px 0',
         }}>
           {selected.size > 0 && (
             <button
               onClick={() => onChange(new Set())}
-              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '4px 10px', fontSize: '11px', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer' }}
+              style={{ display: 'block', width: '100%', textAlign: 'left', padding: '4px 10px', fontSize: '12px', color: V.link, background: 'none', border: 'none', cursor: 'pointer' }}
             >
               Clear
             </button>
@@ -221,7 +222,7 @@ function FacetDropdown({ label, values, selected, onChange }: Readonly<FacetDrop
             <label key={v || '(empty)'} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '3px 10px', fontSize: '12px', fontWeight: 400, cursor: 'pointer', whiteSpace: 'nowrap' }}>
               <input type="checkbox" checked={selected.has(v)} onChange={() => toggle(v)} aria-label={`${label}: ${v || '(empty)'}`} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{v || '(empty)'}</span>
-              <span style={{ color: '#999', marginLeft: 'auto' }}>{count}</span>
+              <span style={{ color: V.subtle, marginLeft: 'auto' }}>{count}</span>
             </label>
           ))}
         </div>,
@@ -348,7 +349,7 @@ export function DependencySearchResultsTable({
 
   if (items.length === 0) {
     return (
-      <div style={{ padding: '32px', textAlign: 'center', color: '#666', background: '#fafafa', border: '1px solid #e8e8e8', borderRadius: '4px', marginTop: '16px' }}>
+      <div style={{ padding: '32px', textAlign: 'center', color: V.subtle, background: V.surface, border: `1px solid ${V.border}`, borderRadius: V.radius, marginTop: '16px' }}>
         No dependencies found.
       </div>
     );
@@ -389,8 +390,8 @@ export function DependencySearchResultsTable({
   }
 
   return (
-    <div style={{ marginTop: '8px', border: '1px solid #e0e0e0', borderRadius: '4px', overflow: 'hidden' }}>
-      <div style={{ display: 'grid', gridTemplateColumns, background: '#f3f4f4', borderBottom: '1px solid #e0e0e0', overflowX: 'auto' }}>
+    <div style={{ marginTop: '8px', background: V.surface, color: V.text, border: `1px solid ${V.border}`, borderRadius: V.radius, overflow: 'hidden' }}>
+      <div style={{ display: 'grid', gridTemplateColumns, background: V.headerBg, borderBottom: `1px solid ${V.border}`, overflowX: 'auto' }}>
         {columns.map((col) => (
           <div key={col.field} style={{ ...thBase, background: 'transparent', borderBottom: 'none' }}>
             <button style={sortBtn} onClick={() => onSortChange(col.field)}>{col.label}{sortArrow(col.field, sortBy, sortDir)}</button>
@@ -406,9 +407,9 @@ export function DependencySearchResultsTable({
             style={{
               display: 'grid', gridTemplateColumns,
               alignItems: 'center',
-              borderBottom: '1px solid #f0f0f0',
-              background: idx % 2 === 1 ? '#fafafa' : '#fff',
-              fontSize: '13px',
+              borderBottom: `1px solid ${V.border}`,
+              background: 'transparent',
+              fontSize: '14px',
               padding: '7px 0',
             }}
           >
@@ -421,7 +422,7 @@ export function DependencySearchResultsTable({
         ))}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '6px 12px', fontSize: '12px', color: '#666', borderTop: '1px solid #e0e0e0', background: '#fafafa', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '6px 12px', fontSize: '13px', color: V.subtle, borderTop: `1px solid ${V.border}`, background: V.headerBg, flexWrap: 'wrap' }}>
         <span>
           {filteredAndSorted.length === 0
             ? '0 shown'
@@ -432,7 +433,7 @@ export function DependencySearchResultsTable({
             <button
               onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
               disabled={safePage === 0}
-              style={{ padding: '2px 10px', fontSize: '12px', borderRadius: '4px', border: '1px solid #d1d5db', background: '#fff', cursor: safePage === 0 ? 'not-allowed' : 'pointer', opacity: safePage === 0 ? 0.5 : 1 }}
+              style={{ padding: '2px 10px', font: 'inherit', fontSize: '13px', color: V.text, borderRadius: V.radiusSmall, border: `1px solid ${V.border}`, background: V.surface, cursor: safePage === 0 ? 'not-allowed' : 'pointer', opacity: safePage === 0 ? 0.5 : 1 }}
             >
               Prev
             </button>
@@ -440,7 +441,7 @@ export function DependencySearchResultsTable({
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={safePage >= totalPages - 1}
-              style={{ padding: '2px 10px', fontSize: '12px', borderRadius: '4px', border: '1px solid #d1d5db', background: '#fff', cursor: safePage >= totalPages - 1 ? 'not-allowed' : 'pointer', opacity: safePage >= totalPages - 1 ? 0.5 : 1 }}
+              style={{ padding: '2px 10px', font: 'inherit', fontSize: '13px', color: V.text, borderRadius: V.radiusSmall, border: `1px solid ${V.border}`, background: V.surface, cursor: safePage >= totalPages - 1 ? 'not-allowed' : 'pointer', opacity: safePage >= totalPages - 1 ? 0.5 : 1 }}
             >
               Next
             </button>

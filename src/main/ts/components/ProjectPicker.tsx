@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { V, inputStyle } from './shared/echoes';
 import { ComponentSummary, searchComponents } from '../api/componentSearch';
 
 const QUALIFIER_LABELS: Record<string, string> = {
@@ -37,7 +38,7 @@ export function ProjectPicker({ onSelect }: Readonly<ProjectPickerProps>) {
 
   return (
     <div style={{ maxWidth: '480px' }}>
-      <label htmlFor="dependencysearch-project-picker" style={{ display: 'block', fontSize: '13px', fontWeight: 600, marginBottom: '6px', color: '#333' }}>
+      <label htmlFor="dependencysearch-project-picker" style={{ display: 'block', fontSize: '14px', fontWeight: 600, marginBottom: '6px', color: V.text }}>
         Project, application, or portfolio
       </label>
       <input
@@ -46,27 +47,27 @@ export function ProjectPicker({ onSelect }: Readonly<ProjectPickerProps>) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder="Start typing a name..."
-        style={{ width: '100%', padding: '8px 10px', fontSize: '14px', border: '1px solid #ccc', borderRadius: '4px', boxSizing: 'border-box' }}
+        style={{ ...inputStyle, width: '100%', padding: '8px 10px' }}
       />
-      {loading && <div style={{ marginTop: '8px', fontSize: '12px', color: '#888' }}>Searching...</div>}
-      {error && <div style={{ marginTop: '8px', fontSize: '12px', color: '#dc2626' }}>Error: {error}</div>}
+      {loading && <div style={{ marginTop: '8px', fontSize: '13px', color: V.subtle }}>Searching...</div>}
+      {error && <div style={{ marginTop: '8px', fontSize: '13px', color: V.danger }}>Error: {error}</div>}
       {!loading && !error && results.length === 0 && debounced.trim() !== '' && (
-        <div style={{ marginTop: '8px', fontSize: '12px', color: '#888' }}>No matches.</div>
+        <div style={{ marginTop: '8px', fontSize: '13px', color: V.subtle }}>No matches.</div>
       )}
       {results.length > 0 && (
-        <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, border: '1px solid #e0e0e0', borderRadius: '4px', maxHeight: '280px', overflowY: 'auto' }}>
+        <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, background: V.surface, border: `1px solid ${V.border}`, borderRadius: V.radiusSmall, maxHeight: '280px', overflowY: 'auto' }}>
           {results.map((c) => (
             <li key={c.key}>
               <button
                 onClick={() => onSelect(c)}
-                style={{ width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '13px' }}
-                onMouseOver={(e) => { e.currentTarget.style.background = '#f5f5f5'; }}
-                onFocus={(e) => { e.currentTarget.style.background = '#f5f5f5'; }}
+                style={{ width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', gap: '8px', fontSize: '14px', font: 'inherit', color: V.text }}
+                onMouseOver={(e) => { e.currentTarget.style.background = V.rowHover; }}
+                onFocus={(e) => { e.currentTarget.style.background = V.rowHover; }}
                 onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
                 onBlur={(e) => { e.currentTarget.style.background = 'transparent'; }}
               >
                 <span>{c.name}</span>
-                <span style={{ color: '#888', fontSize: '11px', whiteSpace: 'nowrap' }}>{QUALIFIER_LABELS[c.qualifier] ?? c.qualifier}</span>
+                <span style={{ color: V.subtle, fontSize: '12px', whiteSpace: 'nowrap' }}>{QUALIFIER_LABELS[c.qualifier] ?? c.qualifier}</span>
               </button>
             </li>
           ))}
