@@ -49,3 +49,66 @@ describe('classifyProject', () => {
     expect(await classifyProject(stub)).toMatchObject({ category: 'error' });
   });
 });
+
+describe('classifyProject abort handling', () => {
+  it('stops probing branches and PRs once aborted', async () => {
+    const signal = { aborted: false };
+    totals.mockImplementation(async () => { signal.aborted = true; return 0; });
+    expect(await classifyProject(stub, signal)).toMatchObject({ category: 'error' });
+    expect(totals).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops probing pull requests once aborted after the branches', async () => {
+    const signal = { aborted: false };
+    branches.mockResolvedValue([{ name: 'main', isMain: true }]);
+    totals.mockImplementation(async () => { signal.aborted = true; return 0; });
+    expect(await classifyProject(stub, signal)).toMatchObject({ category: 'error' });
+  });
+
+  it('labels a pull request without title using only its key', async () => {
+    branches.mockResolvedValue([{ name: 'main', isMain: true }]);
+    prs.mockResolvedValue([{ key: '9', branch: 'x', base: 'main' }]);
+    totals.mockResolvedValueOnce(0).mockResolvedValueOnce(4);
+    expect(await classifyProject(stub)).toMatchObject({ category: 'other', foundOn: 'PR #9' });
+  });
+});
+
+describe('computePortfolioCoverage', () => {
+  const { resolvePortfolioLeafStubs } = jest.requireMock('../scopeResolver') as { resolvePortfolioLeafStubs: jest.Mock };
+  const { computePortfolioCoverage } = jest.requireActual('../onboardingCoverage') as typeof import('../onboardingCoverage');
+
+  it('classifies every leaf project and reports progress', async () => {
+    resolvePortfolioLeafStubs.mockResolvedValue([
+      { projectKey: 'a', projectName: 'A' },
+      { projectKey: 'b', projectName: 'B' },
+    ]);
+    totals.mockImplementation(async (q: { projectKey: string }) => (q.projectKey === 'a' ? 5 : 0));
+    branches.mockResolvedValue([{ name: 'main', isMain: true }]);
+    prs.mockResolvedValue([]);
+    const seen: Array<[string, string, number, number]> = [];
+    await computePortfolioCoverage('portfolio', { aborted: false }, (r, done, total) => seen.push([r.projectKey, r.category, done, total]));
+    expect(resolvePortfolioLeafStubs).toHaveBeenCalledWith('portfolio');
+    expect(seen).toHaveLength(2);
+    expect(seen.find((s) => s[0] === 'a')?.[1]).toBe('main');
+    expect(seen.find((s) => s[0] === 'b')?.[1]).toBe('none');
+    expect(seen.map((s) => s[2]).sort()).toEqual([1, 2]);
+    expect(seen.every((s) => s[3] === 2)).toBe(true);
+  });
+
+  it('reports nothing when aborted before any project starts', async () => {
+    resolvePortfolioLeafStubs.mockResolvedValue([{ projectKey: 'a', projectName: 'A' }]);
+    const onResult = jest.fn();
+    await computePortfolioCoverage('portfolio', { aborted: true }, onResult);
+    expect(onResult).not.toHaveBeenCalled();
+    expect(totals).not.toHaveBeenCalled();
+  });
+
+  it('drops results of projects finishing after an abort', async () => {
+    resolvePortfolioLeafStubs.mockResolvedValue([{ projectKey: 'a', projectName: 'A' }]);
+    const signal = { aborted: false };
+    totals.mockImplementation(async () => { signal.aborted = true; return 2; });
+    const onResult = jest.fn();
+    await computePortfolioCoverage('portfolio', signal, onResult);
+    expect(onResult).not.toHaveBeenCalled();
+  });
+});
