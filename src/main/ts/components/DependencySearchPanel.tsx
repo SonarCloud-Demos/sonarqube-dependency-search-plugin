@@ -24,7 +24,9 @@ import {
 } from '../types/dependency';
 import { concurrentMap } from '../utils/concurrentMap';
 import { DependencySearchResultsTable } from './DependencySearchResultsTable';
+import { OnboardingCoverage } from './OnboardingCoverage';
 import { ProjectPicker } from './ProjectPicker';
+import { PrimaryButton, V } from './shared/echoes';
 import { Disclaimer } from './shared/Disclaimer';
 import { InfoCallout } from './shared/InfoCallout';
 
@@ -267,10 +269,10 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
 
   if (pluginEnabled === false) {
     return (
-      <div style={{ padding: '16px 24px', fontFamily: 'sans-serif' }}>
+      <div style={{ padding: '16px 24px', color: V.text }}>
         <Disclaimer />
         <h2 style={{ margin: '0 0 12px', fontSize: '18px', fontWeight: 700 }}>Dependency Search</h2>
-        <div style={{ padding: '12px 16px', background: '#f3f4f4', border: '1px solid #e0e0e0', borderRadius: '4px', color: '#555', fontSize: '13px', maxWidth: '480px' }}>
+        <div style={{ padding: '12px 16px', background: V.surface, border: `1px solid ${V.border}`, borderRadius: V.radius, color: V.subtle, fontSize: '14px', maxWidth: '480px' }}>
           Dependency Search has been disabled by your administrator.
         </div>
       </div>
@@ -278,15 +280,15 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
   }
 
   return (
-    <div style={{ padding: '16px 24px', fontFamily: 'sans-serif' }}>
+    <div style={{ padding: '16px 24px', color: V.text }}>
       <Disclaimer />
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
         <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 700 }}>Dependency Search</h2>
         {activeComponent && scopes.length > 0 && (
-          <div style={{ fontSize: '13px', color: '#444', whiteSpace: 'nowrap' }}>
-            <strong style={{ fontSize: '16px' }}>{baseReleases.length.toLocaleString()}</strong>{' '}
+          <div style={{ fontSize: '14px', color: V.subtle, whiteSpace: 'nowrap' }}>
+            <strong style={{ fontSize: '16px', color: V.text }}>{baseReleases.length.toLocaleString()}</strong>{' '}
             dependenc{baseReleases.length === 1 ? 'y' : 'ies'}
-            {isFetching && <span style={{ marginLeft: '6px', color: '#2563eb' }}>loading...</span>}
+            {isFetching && <span style={{ marginLeft: '6px', color: V.link }}>loading...</span>}
           </div>
         )}
       </div>
@@ -298,20 +300,24 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
       )}
 
       {mode === 'global' && pickedComponent && (
-        <div style={{ marginBottom: '12px', fontSize: '13px', color: '#444' }}>
+        <div style={{ marginBottom: '12px', fontSize: '14px', color: V.subtle }}>
           Searching <strong>{pickedComponent.name}</strong>{' '}
           <button
             onClick={() => setPickedComponent(null)}
-            style={{ marginLeft: '8px', fontSize: '12px', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ marginLeft: '8px', fontSize: '13px', color: V.link, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}
           >
             change
           </button>
         </div>
       )}
 
+      {(activeComponent?.qualifier === 'VW' || activeComponent?.qualifier === 'SVW') && pluginEnabled === true && (
+        <OnboardingCoverage key={activeComponent.key} portfolioKey={activeComponent.key} throttleRps={throttleRps} />
+      )}
+
       {needsRunApproval && !runApproved && (
         <div style={{ marginBottom: '16px', maxWidth: '560px' }}>
-          <div style={{ fontSize: '13px', color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '4px', padding: '12px 14px', marginBottom: '12px' }}>
+          <div style={{ boxSizing: 'border-box', fontSize: '14px', color: V.text, background: V.surface, border: `1px solid ${V.border}`, borderRadius: V.radius, padding: V.space300, marginBottom: '12px' }}>
             <p style={{ margin: '0 0 10px' }}>
               {activeComponent?.qualifier === 'ALL'
                 ? 'This searches every project you can access, instance-wide.'
@@ -319,8 +325,8 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
               {' '}Every project needs at least one request. Approve the estimate below before it runs.
             </p>
 
-            {projectCountLoading && <p style={{ margin: '0 0 8px', fontSize: '12px' }}>Counting projects...</p>}
-            {projectCountError && <p style={{ margin: '0 0 8px', fontSize: '12px', color: '#dc2626' }}>Failed to count projects: {projectCountError}</p>}
+            {projectCountLoading && <p style={{ margin: '0 0 8px', fontSize: '13px', color: V.subtle }}>Counting projects...</p>}
+            {projectCountError && <p style={{ margin: '0 0 8px', fontSize: '13px', color: V.danger }}>Failed to count projects: {projectCountError}</p>}
 
             {projectCount !== null && (
               <>
@@ -328,14 +334,14 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
                   <strong>{projectCount.toLocaleString()}</strong> project{projectCount === 1 ? '' : 's'} in scope.
                 </p>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', marginBottom: '8px', cursor: 'pointer' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', marginBottom: '8px', cursor: 'pointer' }}>
                   <input type="checkbox" checked={allBranchesMode} onChange={(e) => setAllBranchesMode(e.target.checked)} />
                   {' '}Include all branches &amp; pull requests (not just each project's main branch)
                 </label>
 
                 {allBranchesMode && (
                   <div style={{ marginBottom: '10px' }}>
-                    <label style={{ fontSize: '12px', display: 'block', marginBottom: '4px' }}>
+                    <label style={{ fontSize: '14px', display: 'block', marginBottom: '4px' }}>
                       Assumed average branches + PRs per project: <strong>{avgBranchesAndPRs}</strong>
                     </label>
                     <input
@@ -350,25 +356,20 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
                 )}
 
                 {estimatedRequests !== null && estimatedSeconds !== null && (
-                  <p style={{ margin: '0 0 10px', fontSize: '12px' }}>
+                  <p style={{ margin: '0 0 10px', fontSize: '14px' }}>
                     Estimated <strong>{estimatedRequests.toLocaleString()}</strong> requests at {throttleRps}/s
-                    (<a href="/admin/settings?category=Dependency+Search" target="_blank" rel="noreferrer" style={{ color: '#2563eb' }}>admin-configurable</a>): <strong>{formatDuration(estimatedSeconds)}</strong>.
+                    (<a href="/admin/settings?category=Dependency+Search" target="_blank" rel="noreferrer" style={{ color: V.link }}>admin-configurable</a>): <strong>{formatDuration(estimatedSeconds)}</strong>.
                   </p>
                 )}
 
-                <button
-                  onClick={() => setRunApproved(true)}
-                  style={{ padding: '5px 14px', fontSize: '12px', fontWeight: 600, borderRadius: '4px', border: 'none', background: '#2563eb', color: '#fff', cursor: 'pointer' }}
-                >
-                  Run search
-                </button>
+                <PrimaryButton onClick={() => setRunApproved(true)}>Run search</PrimaryButton>
               </>
             )}
           </div>
 
           {mode === 'global' && !pickedComponent && (
             <>
-              <div style={{ fontSize: '12px', color: '#666', marginBottom: '6px' }}>Or narrow to one project, application, or portfolio:</div>
+              <div style={{ fontSize: '13px', color: V.subtle, marginBottom: '6px' }}>Or narrow to one project, application, or portfolio:</div>
               <ProjectPicker onSelect={handlePickComponent} />
             </>
           )}
@@ -376,12 +377,12 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
       )}
 
       {needsRunApproval && runApproved && (
-        <div style={{ marginBottom: '12px', fontSize: '13px', color: '#444' }}>
+        <div style={{ marginBottom: '12px', fontSize: '14px', color: V.subtle }}>
           {activeComponent?.qualifier === 'ALL' ? 'Searching all projects' : 'Searching this portfolio'}
           {allBranchesMode ? ' · all branches & pull requests' : ' · main branch'}{' '}
           <button
             onClick={() => setRunApproved(false)}
-            style={{ marginLeft: '8px', fontSize: '12px', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+            style={{ marginLeft: '8px', fontSize: '13px', color: V.link, background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', font: 'inherit' }}
           >
             change settings
           </button>
@@ -390,7 +391,7 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
 
       {activeComponent && !needsRunApproval && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginBottom: '12px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#444', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: V.text, cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={allBranchesMode}
@@ -399,10 +400,10 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
             {' '}Search all branches &amp; pull requests
           </label>
           {!allBranchesMode && isMultiProject && (
-            <span style={{ fontSize: '12px', color: '#888' }}>Uses each project's main branch</span>
+            <span style={{ fontSize: '13px', color: V.subtle }}>Uses each project's main branch</span>
           )}
           {!scopesLoading && scopes.length > 0 && (
-            <span style={{ fontSize: '12px', color: '#888' }}>
+            <span style={{ fontSize: '13px', color: V.subtle }}>
               across {scopes.length} {scopes.length === 1 ? 'branch' : 'branches/PRs'}
             </span>
           )}
@@ -412,17 +413,17 @@ export function DependencySearchPanel({ mode, component: fixedComponent, branchL
       {(!needsRunApproval || runApproved) && (
         <>
           {scopesError && (
-            <div style={{ marginBottom: '10px', fontSize: '12px', color: '#dc2626' }}>Failed to resolve search scope: {scopesError}</div>
+            <div style={{ marginBottom: '10px', fontSize: '13px', color: V.danger }}>Failed to resolve search scope: {scopesError}</div>
           )}
 
           {fetchError && (
-            <div style={{ marginBottom: '10px', padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '4px', color: '#dc2626', fontSize: '13px' }}>
+            <div style={{ marginBottom: '10px', padding: '12px 16px', background: 'var(--echoes-color-background-danger-weak-default, #fef2f2)', border: '1px solid var(--echoes-color-border-danger-weak, #fecaca)', borderRadius: V.radius, color: V.danger, fontSize: '14px' }}>
               <strong>Error:</strong> {fetchError}
             </div>
           )}
 
           {scopesLoading && (
-            <div style={{ padding: '24px', textAlign: 'center', color: '#666', fontSize: '13px' }}>Resolving scope...</div>
+            <div style={{ padding: '24px', textAlign: 'center', color: V.subtle, fontSize: '14px' }}>Resolving scope...</div>
           )}
 
           {!scopesLoading && scopes.length > 0 && (

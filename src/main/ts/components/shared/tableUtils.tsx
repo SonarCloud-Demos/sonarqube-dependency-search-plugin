@@ -1,27 +1,28 @@
 import React from 'react';
+import { V } from './echoes';
 
 // ── Shared styles ───────────────────────────────────────────────────────────
 
 export const thBase: React.CSSProperties = {
-  textAlign: 'left', padding: '6px 10px', background: '#f3f4f4',
-  borderBottom: '1px solid #e0e0e0', fontSize: '12px', fontWeight: 700,
-  color: '#555', verticalAlign: 'top',
+  textAlign: 'left', padding: '8px 12px', background: V.headerBg,
+  borderBottom: `1px solid ${V.border}`, fontSize: '12px', fontWeight: 600,
+  color: V.subtle, verticalAlign: 'top',
 };
 
 export const tdStyle: React.CSSProperties = {
-  padding: '7px 12px', borderBottom: '1px solid #f0f0f0', fontSize: '13px', verticalAlign: 'top',
+  padding: '7px 12px', borderBottom: `1px solid ${V.border}`, fontSize: '13px', verticalAlign: 'top',
 };
 
 export const sortBtn: React.CSSProperties = {
   cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap', display: 'inline-block',
   background: 'none', border: 'none', padding: 0, fontFamily: 'inherit',
-  fontSize: '12px', fontWeight: 700, color: 'inherit', textAlign: 'left',
+  fontSize: '12px', fontWeight: 600, color: 'inherit', textAlign: 'left',
 };
 
 export const colInput: React.CSSProperties = {
-  marginTop: '4px', padding: '2px 6px', fontSize: '11px', border: '1px solid #ddd',
-  borderRadius: '3px', outline: 'none', width: '100%', maxWidth: '150px',
-  display: 'block', fontWeight: 400, color: '#333', boxSizing: 'border-box',
+  marginTop: '4px', padding: '3px 8px', fontSize: '12px', border: `1px solid ${V.borderBold}`,
+  borderRadius: V.radiusSmall, outline: 'none', width: '100%', maxWidth: '170px',
+  display: 'block', fontWeight: 400, color: V.text, background: V.surface, boxSizing: 'border-box', font: 'inherit',
 };
 
 // ── Shared helpers ──────────────────────────────────────────────────────────
@@ -38,7 +39,7 @@ export function sortArrow(field: string, sortBy: string, sortDir: 'asc' | 'desc'
 
 export function Badge({ label, color }: Readonly<{ label: string; color: string }>) {
   return (
-    <span style={{ background: color, color: '#fff', borderRadius: '2px', padding: '1px 6px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
+    <span style={{ background: color, color: '#fff', borderRadius: V.radiusSmall, padding: '1px 6px', fontSize: '11px', fontWeight: 600, letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
       {label}
     </span>
   );
@@ -52,7 +53,7 @@ export function TableLink({ href, children }: Readonly<{ href: string; children:
     (e.currentTarget as HTMLAnchorElement).style.textDecoration = 'none';
   }
   return (
-    <a href={href} style={{ color: '#1a5276', textDecoration: 'none' }}
+    <a href={href} style={{ color: V.link, textDecoration: 'none' }}
       onMouseOver={handleActive} onFocus={handleActive}
       onMouseOut={handleInactive} onBlur={handleInactive}>
       {children}

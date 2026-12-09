@@ -1,6 +1,6 @@
 # SonarQube Dependency Search Plugin
 
-> ⚠️ **Experimental** — personal project, not an official Sonar product.
+> ⚠️ **Provided as is.** This plugin is not part of Sonar's officially supported products, and Sonar Support does not cover it.
 
 **Main repository:** [sonar-solutions/sonarqube-dependency-search-plugin](https://github.com/sonar-solutions/sonarqube-dependency-search-plugin)
 — this is where development happens; open issues/PRs here.
@@ -51,6 +51,25 @@ a portfolio view by package name and reading version rows one by one.
   (admin-configurable rows/page, default 1000, Prev/Next controls) rather than rendering
   everything at once — the current page renders in normal page flow (no nested scroll box) and
   stays responsive to sort/filter regardless of the total loaded.
+
+### Onboarding coverage (portfolios only)
+
+On a portfolio or sub-portfolio tab, an **Onboarding coverage** card tracks which projects have
+onboarded on dependency analysis. **Compute coverage** classifies every project of the portfolio into
+a donut chart:
+
+1. dependencies inventoried on the **main branch**
+2. dependencies inventoried on **another branch or pull request only**
+3. **no dependency inventoried** at all
+
+Selecting a slice (chart or legend) opens a collapsible **Project breakdown** card: project key and
+name columns (each with its own sort and filter, plus "Found on" for slice 2), paginated, every row linking
+to the project's main branch overview. Slice 3 cannot tell "no dependencies" from "never analyzed with SCA".
+
+It only needs the existence of dependencies, so each probe asks `api/v2/sca/releases` for a single row
+(`pageSize=1`) and reads `page.total`, through the same rate limiter as the search. Projects with
+dependencies on main cost one request; only the others also list their branches and pull requests and
+probe them until the first hit. It runs on explicit click, with a request-count estimate shown first.
 
 ### Branch / PR scope
 
