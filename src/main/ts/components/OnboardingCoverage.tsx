@@ -52,7 +52,7 @@ function Donut({ counts, selected, hovered, onHover, onSelect }: Readonly<{
   const total = SLICES.reduce((n, s) => n + counts[s.key], 0);
   if (total === 0) return null;
   const nonEmpty = SLICES.filter((s) => counts[s.key] > 0);
-  const ariaLabel = `Onboarding coverage: ${SLICES.map((s) => `${s.label} ${counts[s.key]}`).join(', ')}`;
+  const ariaLabel = 'Onboarding coverage: ' + SLICES.map((s) => s.label + ' ' + counts[s.key]).join(', ');
   let angle = 0; // 0 = 12 o'clock, clockwise
   const activeKey = hovered ?? selected;
 
@@ -148,6 +148,11 @@ function Legend({ counts, selected, hovered, onHover, onSelect }: Readonly<{
 
 type SortField = 'projectKey' | 'projectName' | 'foundOn';
 
+function sortIndicator(active: boolean, dir: 'asc' | 'desc'): { arrow: string; ariaSort: 'none' | 'ascending' | 'descending' } {
+  if (!active) return { arrow: '', ariaSort: 'none' };
+  return dir === 'asc' ? { arrow: ' ▲', ariaSort: 'ascending' } : { arrow: ' ▼', ariaSort: 'descending' };
+}
+
 function ProjectBreakdown({ rows, showFoundOn, label }: Readonly<{ rows: ProjectCoverage[]; showFoundOn: boolean; label: string }>) {
   const [filters, setFilters] = useState<Record<SortField, string>>({ projectKey: '', projectName: '', foundOn: '' });
   const [sortBy, setSortBy] = useState<SortField>('projectName');
@@ -187,12 +192,13 @@ function ProjectBreakdown({ rows, showFoundOn, label }: Readonly<{ rows: Project
       collapsible={{ collapsed, onToggle: () => setCollapsed((c) => !c) }}
       description={<>{label} · {filtered.length.toLocaleString()} project{filtered.length === 1 ? '' : 's'}</>}
     >
+      <style>{`.dependencysearch-row:hover { background: ${V.rowHover}; }`}</style>
       <div role="table" aria-label="Project breakdown" style={{ fontSize: '14px', maxWidth: 1100 }}>
         <div role="row" style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: `1px solid ${V.border}` }}>
           {columns.map(({ field, text }) => {
-            const arrow = sortBy === field ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '';
+            const { arrow, ariaSort } = sortIndicator(sortBy === field, sortDir);
             return (
-              <div role="columnheader" key={field} aria-sort={sortBy === field ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ ...cell, paddingBottom: 8 }}>
+              <div role="columnheader" key={field} aria-sort={ariaSort} style={{ ...cell, paddingBottom: 8 }}>
                 <button
                   onClick={() => toggleSort(field)}
                   style={{ display: 'block', width: '100%', padding: 0, marginBottom: 6, background: 'none', border: 'none', textAlign: 'left', cursor: 'pointer', font: FONT, fontSize: '12px', fontWeight: 600, color: sortBy === field ? V.text : V.subtle }}
@@ -220,9 +226,8 @@ function ProjectBreakdown({ rows, showFoundOn, label }: Readonly<{ rows: Project
             <div
               role="row"
               key={p.projectKey}
+              className="dependencysearch-row"
               style={{ display: 'grid', gridTemplateColumns: cols, borderBottom: `1px solid ${V.border}` }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = V.rowHover; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
             >
               <div role="cell" style={cell} title={p.projectKey}><a href={href} target="_blank" rel="noreferrer" style={link}>{p.projectKey}</a></div>
               <div role="cell" style={cell} title={p.projectName}><a href={href} target="_blank" rel="noreferrer" style={link}>{p.projectName}</a></div>
@@ -268,13 +273,19 @@ export function OnboardingCoverage({ portfolioKey, throttleRps }: Readonly<{ por
     setResults([]);
     setSelected(null);
     setError(null);
+    setProgress(null);
     const buffer: ProjectCoverage[] = [];
     computePortfolioCoverage(portfolioKey, signal, (r, done, total) => {
       buffer.push(r);
       // Batch UI updates: one state write per ~25 projects (and at the end), not per project.
       if (done % 25 === 0 || done === total) setResults([...buffer]);
       setProgress({ done, total });
-    }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+    })
+      .then(() => {
+        // An empty portfolio never calls onResult — still say so instead of leaving the card blank.
+        if (buffer.length === 0 && !signal.aborted) setProgress({ done: 0, total: 0 });
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
   }
 
   const counts: Record<PieCategory, number> = { main: 0, other: 0, none: 0 };
@@ -283,30 +294,37 @@ export function OnboardingCoverage({ portfolioKey, throttleRps }: Readonly<{ por
     if (r.category === 'error') failed++;
     else counts[r.category]++;
   }
-  const running = started && progress !== null && progress.done < progress.total;
+  const running = started && !error && progress !== null && progress.done < progress.total;
   const listed = selected ? results.filter((r) => r.category === selected) : [];
   const toggle = (c: PieCategory) => setSelected((cur) => (cur === c ? null : c));
 
-  const description = !started ? (
-    <>
-      Projects of this portfolio with inventoried dependencies on their main branch, only on another branch or pull request, or nowhere.
-      {projectCount !== null && (
-        <> Needs at least <strong>{projectCount.toLocaleString()}</strong> requests at {throttleRps}/s (about {Math.max(1, Math.ceil(projectCount / throttleRps))}s), more for projects with nothing on their main branch.</>
-      )}
-    </>
-  ) : progress ? (
-    <>
-      {progress.done.toLocaleString()} / {progress.total.toLocaleString()} projects checked
-      {running && <span style={{ marginLeft: 6, color: V.link }}>loading...</span>}
-      {failed > 0 && <span style={{ marginLeft: 8, color: V.danger }}>{failed} could not be checked</span>}
-    </>
-  ) : undefined;
+  function renderDescription(): React.ReactNode {
+    if (!started) {
+      return (
+        <>
+          Projects of this portfolio with inventoried dependencies on their main branch, only on another branch or pull request, or nowhere.
+          {projectCount !== null && (
+            <> Needs at least <strong>{projectCount.toLocaleString()}</strong> requests at {throttleRps}/s (about {Math.max(1, Math.ceil(projectCount / throttleRps))}s), more for projects with nothing on their main branch.</>
+          )}
+        </>
+      );
+    }
+    if (!progress) return undefined;
+    return (
+      <>
+        {progress.done.toLocaleString()} / {progress.total.toLocaleString()} projects checked
+        {running && <span style={{ marginLeft: 6, color: V.link }}>loading...</span>}
+        {failed > 0 && <span style={{ marginLeft: 8, color: V.danger }}>{failed} could not be checked</span>}
+      </>
+    );
+  }
+  const description = renderDescription();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: V.space200, marginBottom: V.space300 }}>
       <Card title="Onboarding coverage" description={description} collapsible={{ collapsed, onToggle: () => setCollapsed((c) => !c) }}>
-        {!started && (
-          <PrimaryButton onClick={run}>Compute coverage</PrimaryButton>
+        {(!started || error) && (
+          <PrimaryButton onClick={run}>{error ? 'Retry' : 'Compute coverage'}</PrimaryButton>
         )}
         {error && <div style={{ color: V.danger }}>Failed: {error}</div>}
         {started && results.length > 0 && (

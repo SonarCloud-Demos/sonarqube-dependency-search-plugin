@@ -53,7 +53,7 @@ describe('classifyProject', () => {
 describe('classifyProject abort handling', () => {
   it('stops probing branches and PRs once aborted', async () => {
     const signal = { aborted: false };
-    totals.mockImplementation(async () => { signal.aborted = true; return 0; });
+    totals.mockImplementation(() => { signal.aborted = true; return Promise.resolve(0); });
     expect(await classifyProject(stub, signal)).toMatchObject({ category: 'error' });
     expect(totals).toHaveBeenCalledTimes(1);
   });
@@ -61,7 +61,7 @@ describe('classifyProject abort handling', () => {
   it('stops probing pull requests once aborted after the branches', async () => {
     const signal = { aborted: false };
     branches.mockResolvedValue([{ name: 'main', isMain: true }]);
-    totals.mockImplementation(async () => { signal.aborted = true; return 0; });
+    totals.mockImplementation(() => { signal.aborted = true; return Promise.resolve(0); });
     expect(await classifyProject(stub, signal)).toMatchObject({ category: 'error' });
   });
 
@@ -82,7 +82,7 @@ describe('computePortfolioCoverage', () => {
       { projectKey: 'a', projectName: 'A' },
       { projectKey: 'b', projectName: 'B' },
     ]);
-    totals.mockImplementation(async (q: { projectKey: string }) => (q.projectKey === 'a' ? 5 : 0));
+    totals.mockImplementation((q: { projectKey: string }) => Promise.resolve(q.projectKey === 'a' ? 5 : 0));
     branches.mockResolvedValue([{ name: 'main', isMain: true }]);
     prs.mockResolvedValue([]);
     const seen: Array<[string, string, number, number]> = [];
@@ -91,7 +91,7 @@ describe('computePortfolioCoverage', () => {
     expect(seen).toHaveLength(2);
     expect(seen.find((s) => s[0] === 'a')?.[1]).toBe('main');
     expect(seen.find((s) => s[0] === 'b')?.[1]).toBe('none');
-    expect(seen.map((s) => s[2]).sort()).toEqual([1, 2]);
+    expect(seen.map((s) => s[2]).sort((x, y) => x - y)).toEqual([1, 2]);
     expect(seen.every((s) => s[3] === 2)).toBe(true);
   });
 
@@ -106,7 +106,7 @@ describe('computePortfolioCoverage', () => {
   it('drops results of projects finishing after an abort', async () => {
     resolvePortfolioLeafStubs.mockResolvedValue([{ projectKey: 'a', projectName: 'A' }]);
     const signal = { aborted: false };
-    totals.mockImplementation(async () => { signal.aborted = true; return 2; });
+    totals.mockImplementation(() => { signal.aborted = true; return Promise.resolve(2); });
     const onResult = jest.fn();
     await computePortfolioCoverage('portfolio', signal, onResult);
     expect(onResult).not.toHaveBeenCalled();

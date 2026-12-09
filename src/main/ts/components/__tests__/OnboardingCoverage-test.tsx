@@ -16,15 +16,16 @@ function project(i: number, category: ProjectCoverage['category'], foundOn?: str
 }
 
 function feed(results: ProjectCoverage[]) {
-  compute.mockImplementation(async (_key: string, _signal: unknown, onResult: (r: ProjectCoverage, d: number, t: number) => void) => {
+  compute.mockImplementation((_key: string, _signal: unknown, onResult: (r: ProjectCoverage, d: number, t: number) => void) => {
     results.forEach((r, i) => onResult(r, i + 1, results.length));
+    return Promise.resolve();
   });
 }
 
 async function run(results: ProjectCoverage[]) {
   feed(results);
   render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
-  await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); });
+  await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); await Promise.resolve(); });
 }
 
 beforeEach(() => {
@@ -40,7 +41,7 @@ describe('OnboardingCoverage', () => {
     expect(compute).not.toHaveBeenCalled();
   });
 
-  it('still renders when the project count cannot be fetched', async () => {
+  it('still renders when the project count cannot be fetched', () => {
     leafCount.mockRejectedValue(new Error('nope'));
     render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
     expect(screen.getByText('Compute coverage')).toBeTruthy();
@@ -59,8 +60,26 @@ describe('OnboardingCoverage', () => {
   it('shows a failure message when the computation throws', async () => {
     compute.mockRejectedValue(new Error('boom'));
     render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
-    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); });
+    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); await Promise.resolve(); });
     expect(screen.getByText('Failed: boom')).toBeTruthy();
+  });
+
+  it('offers a retry after a failure, and recovers', async () => {
+    compute.mockRejectedValueOnce(new Error('boom'));
+    render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
+    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); await Promise.resolve(); });
+    expect(screen.getByText('Failed: boom')).toBeTruthy();
+    feed([project(1, 'main')]);
+    await act(async () => { fireEvent.click(screen.getByText('Retry')); await Promise.resolve(); });
+    expect(screen.queryByText(/Failed/)).toBeNull();
+    expect(screen.getByText(/1 \/ 1 projects checked/)).toBeTruthy();
+  });
+
+  it('says so when the portfolio has no project', async () => {
+    feed([]);
+    render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
+    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); await Promise.resolve(); });
+    expect(screen.getByText(/0 \/ 0 projects checked/)).toBeTruthy();
   });
 
   it('lists the projects of a slice with links to their main branch overview', async () => {
@@ -168,9 +187,9 @@ describe('OnboardingCoverage', () => {
 
   it('aborts the computation on unmount', async () => {
     let signal: { aborted: boolean } | undefined;
-    compute.mockImplementation(async (_k: string, s: { aborted: boolean }) => { signal = s; });
+    compute.mockImplementation((_k: string, s: { aborted: boolean }) => { signal = s; return Promise.resolve(); });
     const { unmount } = render(<OnboardingCoverage portfolioKey="pf" throttleRps={10} />);
-    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); });
+    await act(async () => { fireEvent.click(screen.getByText('Compute coverage')); await Promise.resolve(); });
     unmount();
     expect(signal?.aborted).toBe(true);
   });
