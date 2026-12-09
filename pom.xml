@@ -13,7 +13,7 @@
   <groupId>org.sonarsource.plugins.dependencysearch</groupId>
   <artifactId>sonar-dependency-search-plugin</artifactId>
   <packaging>sonar-plugin</packaging>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 
   <name>SonarQube Dependency Search Plugin</name>
   <description>Search the estate for a package name/version, vulnerability ID (including aliases), or license — see MMF-5549</description>
